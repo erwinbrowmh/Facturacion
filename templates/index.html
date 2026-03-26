@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Descarga Masiva de CFDIs SAT</title>
+    
+    <!-- Favicon para evitar error 404 -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧾</text></svg>">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- DataTables CSS -->
+    <link href="https://cdn.datatables.net/1.13.5/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <!-- DataTables Buttons CSS -->
+    <link href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.bootstrap5.min.css" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --primary-grad: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+            --info-grad: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+            --success-grad: linear-gradient(135deg, #059669 0%, #10b981 100%);
+            --danger-grad: linear-gradient(135deg, #dc2626 0%, #ef4444 100%);
+            --warning-grad: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+            --dark-grad: linear-gradient(135deg, #334155 0%, #475569 100%);
+            --card-radius: 16px;
+            --input-radius: 10px;
+            --sidebar-width: 280px;
+        }
+        body { 
+            background-color: var(--bg-color); 
+            font-family: 'Inter', sans-serif;
+            color: #334155;
+            margin: 0;
+            padding: 0;
+        }
+        
+        /* Layout Principal SPA */
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: #ffffff;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-header {
+            padding: 1.5rem;
+            background: var(--primary-grad);
+            color: white;
+            text-align: center;
+        }
+        .sidebar-menu {
+            padding: 1rem 0;
+            flex-grow: 1;
+        }
+        .menu-item {
+            padding: 0.85rem 1.5rem;
+            display: flex;
+            align-items: center;
+            color: #64748b;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.2s;
+            border-left: 4px solid transparent;
+        }
+        .menu-item i {
+            width: 24px;
+            text-align: center;
+            margin-right: 12px;
+            font-size: 1.1rem;
+        }
+        .menu-item:hover {
+            background-color: #f1f5f9;
+            color: #2563eb;
+        }
+        .menu-item.active {
+            background-color: #eff6ff;
+            color: #2563eb;
+            border-left-color: #2563eb;
+            font-weight: 600;
+        }
+        
+        /* Main Content */
+        .main-content {
+            flex-grow: 1;
+            margin-left: var(--sidebar-width);
+            padding: 2rem;
+            background-color: var(--bg-color);
+            min-height: 100vh;
+        }
+        
+        .tool-section {
+            display: block;
+            margin-bottom: 5rem;
+            padding-bottom: 2rem;
+            border-bottom: 2px dashed #cbd5e1;
+        }
+        .tool-section:last-child {
+            border-bottom: none;
+            margin-bottom: 2rem;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive Sidebar */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s;
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .mobile-toggle {
+                display: block !important;
+            }
+        }
+        .mobile-toggle {
+            display: none;
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 1001;
+            background: var(--primary-grad);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        /* Navbar */
+        .navbar {
+            background: var(--primary-grad) !important;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 1rem 0;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            font-size: 1.5rem;
+        }
+
+        /* Cards */
+        .card { 
+            border: none;
+            border-radius: var(--card-radius);
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05), 0 4px 6px -2px rgba(0,0,0,0.025);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+        .card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+        }
+        .card-header {
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            padding: 1.25rem 1.5rem;
+            font-weight: 600;
+            letter-spacing: 0.3px;
+        }
+        
+        /* Background Overrides for Headers */
+        .bg-primary { background: var(--primary-grad) !important; }
+        .bg-info { background: var(--info-grad) !important; }
+        .bg-success { background: var(--success-grad) !important; }
+        .bg-danger { background: var(--danger-grad) !important; }
+        .bg-warning { background: var(--warning-grad) !important; color: #fff !important; }
+        .bg-dark { background: var(--dark-grad) !important; }
+        .bg-secondary { background: linear-gradient(135deg, #64748b 0%, #94a3b8 100%) !important; }
+
+        /* Tooltips */
+        .tooltip-icon { color: #3b82f6; cursor: pointer; margin-left: 5px; transition: color 0.2s; }
+        .tooltip-icon:hover { color: #1e40af; }
+        
+        /* Tabs Styling */
+        #tool-tabs { 
+            flex-wrap: wrap; 
+            gap: 8px; 
+            background: white; 
+            padding: 12px !important;
+            border-radius: var(--card-radius);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+        #tool-tabs .nav-item { flex-grow: 1; text-align: center; }
+        .nav-pills .nav-link { 
+            color: #64748b; 
+            font-weight: 500; 
+            border-radius: 10px;
+            padding: 12px 15px;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+        .nav-pills .nav-link:hover {
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        .nav-pills .nav-link.active { 
+            background: var(--primary-grad);
+            color: white; 
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        /* Forms & Inputs */
+        .form-label {
+            font-weight: 500;
+            color: #475569;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+        .form-control, .form-select {
+            border-radius: var(--input-radius);
+            padding: 0.75rem 1rem;
+            border: 1px solid #cbd5e1;
+            background-color: #f8fafc;
+            transition: all 0.2s;
+            color: #334155;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: #ffffff;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+        }
+        
+        /* Buttons */
+        .btn {
+            border-radius: var(--input-radius);
+            padding: 0.6rem 1.5rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            letter-spacing: 0.5px;
+        }
+        .btn-primary { background: var(--primary-grad); border: none; }
+        .btn-primary:hover { box-shadow: 0 8px 15px rgba(59, 130, 246, 0.3); transform: translateY(-1px); }
+        .btn-info { background: var(--info-grad); border: none; color: white; }
+        .btn-info:hover { box-shadow: 0 8px 15px rgba(14, 165, 233, 0.3); transform: translateY(-1px); color: white; }
+        .btn-success { background: var(--success-grad); border: none; }
+        .btn-success:hover { box-shadow: 0 8px 15px rgba(16, 185, 129, 0.3); transform: translateY(-1px); }
+        .btn-danger { background: var(--danger-grad); border: none; }
+        .btn-danger:hover { box-shadow: 0 8px 15px rgba(239, 68, 68, 0.3); transform: translateY(-1px); }
+        .btn-warning { background: var(--warning-grad); border: none; color: white; }
+        .btn-warning:hover { box-shadow: 0 8px 15px rgba(245, 158, 11, 0.3); transform: translateY(-1px); color: white; }
+        .btn-dark { background: var(--dark-grad); border: none; }
+        .btn-dark:hover { box-shadow: 0 8px 15px rgba(71, 85, 105, 0.3); transform: translateY(-1px); }
+        
+        #results-section { display: none; }
+        #progress-section { display: none; margin-top: 20px; }
+        
+        /* Custom scrollbar for tables */
+        .table-responsive::-webkit-scrollbar { height: 8px; }
+        .table-responsive::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .table-responsive::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Tab content animations */
+        .tab-pane { transition: opacity 0.3s ease-in-out; }
+
+        /* General Utilities */
+        .progress { border-radius: var(--input-radius); }
+        .alert { border-radius: var(--input-radius); border: none; }
+
+        /* SweetAlert border radius override */
+        div:where(.swal2-container) div:where(.swal2-popup) {
+            border-radius: 16px !important;
+            font-family: 'Inter', sans-serif !important;
+        }
+    </style>
+</head>
+<body>
+    <button class="mobile-toggle" id="mobileToggle"><i class="fas fa-bars"></i> Menú</button>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <i class="fas fa-file-invoice-dollar fa-2x mb-2"></i>
+                <h4 class="mb-0 fw-bold">Portal SAT</h4>
+                <small class="text-white-50">Herramientas Avanzadas</small>
+            </div>
+            
+            <nav class="sidebar-menu" id="mainMenu">
+                <a href="#auth-global" class="menu-item active" data-target="auth-global">
+                    <i class="fas fa-id-card"></i> Credenciales EFIRMA
+                </a>
+                
+                <div class="px-4 py-2 mt-2 text-uppercase text-muted" style="font-size: 0.75rem; font-weight: 700; letter-spacing: 1px;">Operaciones</div>
+                
+                <a href="#descarga-masiva" class="menu-item" data-target="descarga-masiva">
+                    <i class="fas fa-cloud-download-alt text-info"></i> Descarga Masiva
+                </a>
+                <a href="#consultar-uuid" class="menu-item" data-target="consultar-uuid">
+                    <i class="fas fa-search text-dark"></i> Consultar Estado
+                </a>
+                <a href="#listas-negras" class="menu-item" data-target="listas-negras">
+                    <i class="fas fa-user-slash text-dark"></i> Listas Negras (69-B)
+                </a>
+                <a href="#validador-rfc" class="menu-item" data-target="validador-rfc">
+                    <i class="fas fa-users-cog text-primary"></i> Validador de RFCs
+                </a>
+                
+                <div class="px-4 py-2 mt-2 text-uppercase text-muted" style="font-size: 0.75rem; font-weight: 700; letter-spacing: 1px;">Documentos</div>
+                
+                <a href="#generador-pdf" class="menu-item" data-target="generador-pdf">
+                    <i class="fas fa-file-pdf text-danger"></i> XML a PDF
+                </a>
+                <a href="#firma-pdf" class="menu-item" data-target="firma-pdf">
+                    <i class="fas fa-signature" style="color: #8b5cf6;"></i> Firmar PDF
+                </a>
+                <a href="#carta-porte" class="menu-item" data-target="carta-porte">
+                    <i class="fas fa-truck-moving text-warning"></i> Carta Porte
+                </a>
+                <a href="#constancia-fiscal" class="menu-item" data-target="constancia-fiscal">
+                    <i class="fas fa-file-contract" style="color: #14b8a6;"></i> Constancia Fiscal
+                </a>
+                <a href="#validador-csd" class="menu-item" data-target="validador-csd">
+                    <i class="fas fa-certificate text-primary"></i> Validador de CSD
+                </a>
+                
+                <div class="px-4 py-2 mt-2 text-uppercase text-muted" style="font-size: 0.75rem; font-weight: 700; letter-spacing: 1px;">Análisis</div>
+                
+                <a href="#validador-xml" class="menu-item" data-target="validador-xml">
+                    <i class="fas fa-check-double text-secondary"></i> Validador Anexo 20
+                </a>
+                <a href="#extractor-conceptos" class="menu-item" data-target="extractor-conceptos">
+                    <i class="fas fa-file-csv text-success"></i> Extraer Conceptos
+                </a>
+                <a href="#calculadora-impuestos" class="menu-item" data-target="calculadora-impuestos">
+                    <i class="fas fa-calculator text-warning"></i> Calculadora Impuestos
+                </a>
+                <a href="#visor-nomina" class="menu-item" data-target="visor-nomina">
+                    <i class="fas fa-users text-info"></i> Visor de Nómina
+                </a>
+                <a href="#conciliacion-facturas" class="menu-item" data-target="conciliacion-facturas">
+                    <i class="fas fa-balance-scale text-primary"></i> Conciliación
+                </a>
+                
+                <div class="px-4 py-2 mt-2 text-uppercase text-muted" style="font-size: 0.75rem; font-weight: 700; letter-spacing: 1px;">Especializados</div>
+                
+                <a href="#generador-diot" class="menu-item" data-target="generador-diot">
+                    <i class="fas fa-file-invoice text-success"></i> Generador DIOT
+                </a>
+                <a href="#analizador-rep" class="menu-item" data-target="analizador-rep">
+                    <i class="fas fa-money-check-alt text-primary"></i> Analizador de REP
+                </a>
+                <a href="#buscador-claves" class="menu-item" data-target="buscador-claves">
+                    <i class="fas fa-search-dollar text-warning"></i> Catálogo SAT
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <div class="container-fluid">
+                <!-- Header Section -->
+                <div class="text-center mb-5 mt-2">
+                    <h1 class="display-5 fw-bold" style="background: var(--primary-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Herramientas SAT Avanzadas</h1>
+                    <p class="lead text-muted mt-2">Seleccione una herramienta del menú lateral para comenzar</p>
+                </div>
+
+                <div id="tools-container">
+
+            <!-- SECCIÓN 0: AUTENTICACIÓN GLOBAL EFIRMA -->
+            <div id="auth-global" class="tool-section active-section">
+                <div class="row justify-content-center">
+                    <div class="col-md-10">
+                        <div class="card" style="border: 2px solid #3b82f6;">
+                            <div class="card-header bg-white text-primary border-bottom-0 pt-4 pb-0">
+                                <h4 class="card-title mb-0 fw-bold"><i class="fas fa-shield-alt me-2"></i> Autenticación de Sesión (EFIRMA)</h4>
+                                <p class="text-muted small mt-2">Carga tu EFIRMA una sola vez para usarla en todas las herramientas sin volver a subirla.</p>
+                            </div>
+                            <div class="card-body">
+                                <form id="globalAuthForm" autocomplete="off" data-lpignore="true" data-form-type="other">
+                                <input type="text" name="hidden_username" autocomplete="username" style="display:none;" data-lpignore="true">
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label fw-bold">Archivo .CER</label>
+                                        <input type="file" class="form-control" id="g_cer_file" name="cer_file" accept=".cer" required data-lpignore="true">
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label fw-bold">Archivo .KEY</label>
+                                        <input type="file" class="form-control" id="g_key_file" name="key_file" accept=".key" required data-lpignore="true">
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label fw-bold">Contraseña</label>
+                                        <input type="password" class="form-control" id="g_password" name="password" autocomplete="new-password" required data-lpignore="true" data-form-type="other">
+                                    </div>
+                                </div>
+                                    <div class="text-center mt-2">
+                                        <button type="submit" class="btn btn-primary btn-lg px-5" id="btnGlobalAuth">
+                                            <i class="fas fa-unlock-alt me-2"></i> Validar y Guardar en Sesión
+                                        </button>
+                                    </div>
+                                </form>
+                                
+                                <div id="auth-success-alert" class="alert alert-success mt-4 mb-0" style="display:none;">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-check-circle fa-2x me-3"></i>
+                                        <div>
+                                            <h5 class="alert-heading mb-1 fw-bold">EFIRMA Validada y Activa</h5>
+                                            <p class="mb-0" id="auth-success-details"></p>
+                                        </div>
+                                        <button class="btn btn-sm btn-outline-danger ms-auto" id="btnRemoveAuth">Cerrar Sesión</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECCIÓN 1: DESCARGA MASIVA -->
+            <div id="descarga-masiva" class="tool-section">
+            <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0"><i class="fas fa-sliders-h me-2"></i> Parámetros de Búsqueda</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="downloadForm" autocomplete="off">
+                                <div class="row mb-3">
+                                    <div class="col-md-12">
+                                        <label class="form-label">
+                                            RFC 
+                                            <i class="fas fa-question-circle tooltip-icon" data-bs-toggle="tooltip" title="Ingrese su RFC de 12 (Moral) o 13 (Física) caracteres"></i>
+                                        </label>
+                                        <input type="text" class="form-control form-control-lg" name="rfc" id="rfc" autocomplete="off" data-lpignore="true" required pattern="[A-Z&Ña-z]{3,4}[0-9]{6}[A-Z0-9a-z]{3}">
+                                    </div>
+                                </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">
+                                        Tipo de CFDI
+                                        <i class="fas fa-question-circle tooltip-icon" data-bs-toggle="tooltip" title="Elija si desea descargar facturas emitidas por usted o recibidas"></i>
+                                    </label>
+                                    <select class="form-select" name="doc_type">
+                                        <option value="emitidos">Emitidos</option>
+                                        <option value="recibidos">Recibidos</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">
+                                        Formato
+                                        <i class="fas fa-question-circle tooltip-icon" data-bs-toggle="tooltip" title="Formato de los documentos a descargar"></i>
+                                    </label>
+                                    <select class="form-select" name="doc_format">
+                                        <option value="XML">CFDI (XML)</option>
+                                        <option value="JSON">Metadata (JSON)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row mb-4">
+                                <div class="col-md-4">
+                                    <label class="form-label">
+                                        Estado
+                                        <i class="fas fa-question-circle tooltip-icon" data-bs-toggle="tooltip" title="Filtrar por estado del comprobante ante el SAT"></i>
+                                    </label>
+                                    <select class="form-select" name="status_filter">
+                                        <option value="Todos">Todos</option>
+                                        <option value="Vigentes">Solo Vigentes</option>
+                                        <option value="Cancelados">Solo Cancelados</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">
+                                        Fecha Inicial
+                                        <i class="fas fa-question-circle tooltip-icon" data-bs-toggle="tooltip" title="Fecha de inicio (máximo 1 año de rango)"></i>
+                                    </label>
+                                    <input type="date" class="form-control" name="start_date" id="start_date" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">
+                                        Fecha Final
+                                        <i class="fas fa-question-circle tooltip-icon" data-bs-toggle="tooltip" title="Fecha de fin (máximo 1 año de rango)"></i>
+                                    </label>
+                                    <input type="date" class="form-control" name="end_date" id="end_date" required>
+                                </div>
+                            </div>
+                            
+                            <div class="text-center">
+                                <button type="submit" class="btn btn-primary btn-lg px-5" id="btnSubmit">
+                                    <i class="fas fa-cloud-download-alt me-2"></i> Iniciar Descarga
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <!-- Progreso -->
+                        <div id="progress-section" style="display: none; margin-top: 20px;">
+                            <h6 id="progress-text">Iniciando descarga (3 hilos simultáneos)...</h6>
+                            <div class="progress" style="height: 25px;">
+                                <div id="progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Historial Reciente -->
+                <div class="card mb-4" id="history-section" style="display: none;">
+                    <div class="card-header bg-warning text-white">
+                        <h5 class="card-title mb-0"><i class="fas fa-history"></i> Historial de Descargas (Sesión Actual)</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <ul class="list-group list-group-flush" id="history-list">
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- Resumen de Descarga y Gráficas -->
+                <div class="row mb-4" id="summary-section" style="display: none;">
+                    <div class="col-md-6">
+                        <div class="row">
+                            <div class="col-12 mb-3">
+                                <div class="card bg-info text-white h-100 border-0 shadow-sm" style="background: var(--info-grad) !important;">
+                                    <div class="card-body text-center py-4">
+                                        <h5 class="card-title text-white-50">Total de Documentos</h5>
+                                        <h2 id="sum-total-docs" class="display-6 fw-bold mb-0">0</h2>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 mb-3">
+                                <div class="card bg-success text-white h-100 border-0 shadow-sm" style="background: var(--success-grad) !important;">
+                                    <div class="card-body text-center py-4">
+                                        <h5 class="card-title text-white-50">Monto Total (Vigentes)</h5>
+                                        <h2 id="sum-monto-vigentes" class="display-6 fw-bold mb-0">$0.00</h2>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="card bg-danger text-white h-100 border-0 shadow-sm" style="background: var(--danger-grad) !important;">
+                                    <div class="card-body text-center py-4">
+                                        <h5 class="card-title text-white-50">Monto Total (Cancelados)</h5>
+                                        <h2 id="sum-monto-cancelados" class="display-6 fw-bold mb-0">$0.00</h2>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-header bg-secondary text-white">
+                                <h5 class="card-title mb-0"><i class="fas fa-chart-pie me-2"></i> Distribución de Montos</h5>
+                            </div>
+                            <div class="card-body d-flex justify-content-center align-items-center">
+                                <canvas id="statusChart" style="max-height: 250px;"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resultados -->
+                <div class="card" id="results-section">
+                    <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0"><i class="fas fa-list-alt me-2"></i> Resultados de Descarga</h5>
+                        <a href="#" id="btnDownloadZip" class="btn btn-light btn-sm" style="display: none;">
+                            <i class="fas fa-file-archive"></i> Descargar Todo en ZIP
+                        </a>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table id="resultsTable" class="table table-hover align-middle w-100">
+                                <thead>
+                                    <tr>
+                                        <th>UUID</th>
+                                        <th>Emisor</th>
+                                        <th>Receptor</th>
+                                        <th>Fecha</th>
+                                        <th>Total</th>
+                                        <th>Estado</th>
+                                        <th>Archivo</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div> <!-- Fin Sección Descarga Masiva -->
+
+        <!-- SECCIÓN 3: CONSULTAR UUID -->
+        <div id="consultar-uuid" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="card-title mb-0"><i class="fas fa-search me-2"></i> Consultar Estado de CFDI en el SAT</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="uuidForm" autocomplete="off">
+                                <div class="mb-4">
+                                    <label class="form-label">Folio Fiscal (UUID)</label>
+                                    <input type="text" class="form-control form-control-lg text-center" name="uuid" autocomplete="off" data-lpignore="true" placeholder="00000000-0000-0000-0000-000000000000" required pattern="[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}">
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn btn-dark btn-lg px-5" id="btnUuidSubmit">
+                                        <i class="fas fa-search me-2"></i> Consultar Estatus
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div id="uuid-result" class="mt-4" style="display:none;">
+                                <div class="alert text-center" id="uuid-alert" role="alert">
+                                    <h4 class="alert-heading mb-0" id="ur-estado"></h4>
+                                </div>
+                                <ul class="list-group list-group-flush" id="uuid-details">
+                                    <li class="list-group-item"><strong>UUID:</strong> <span id="ur-uuid"></span></li>
+                                    <li class="list-group-item"><strong>Es Cancelable:</strong> <span id="ur-cancelable"></span></li>
+                                    <li class="list-group-item"><strong>Estado Cancelación:</strong> <span id="ur-estadocanc"></span></li>
+                                    <li class="list-group-item text-muted small"><i class="fas fa-clock"></i> Consulta: <span id="ur-fecha"></span></li>
+                                </ul>
+                                <p id="ur-mensaje" class="text-danger mt-3 text-center" style="display:none;"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div> <!-- Fin Sección Consultar UUID -->
+
+        <!-- SECCIÓN 4: GENERADOR PDF -->
+        <div id="generador-pdf" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header bg-danger text-white">
+                            <h5 class="card-title mb-0"><i class="fas fa-file-pdf me-2"></i> Generar Representación Impresa (PDF) desde XML</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Sube un archivo XML de un CFDI válido y el sistema generará una representación impresa en formato PDF.</p>
+                            
+                            <form id="pdfForm" autocomplete="off">
+                                <!-- Campo oculto para cumplir con reglas de accesibilidad -->
+                                <input type="text" name="hidden_username" autocomplete="off" style="display:none;" data-lpignore="true">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Archivo XML del CFDI</label>
+                                    <input type="file" class="form-control form-control-lg" name="xml_file" autocomplete="off" accept=".xml" required data-lpignore="true">
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn btn-danger btn-lg px-5" id="btnPdfSubmit">
+                                        <i class="fas fa-cogs me-2"></i> Procesar y Generar PDF
+                                    </button>
+                                </div>
+                            </form>
+                            
+                            <div id="pdf-result" class="mt-4 text-center" style="display:none;">
+                                <div class="alert alert-success">
+                                    <i class="fas fa-check-circle fa-2x mb-2"></i><br>
+                                    ¡PDF generado exitosamente!
+                                </div>
+                                <a href="#" id="pdf-download-link" class="btn btn-success btn-lg mt-2" target="_blank" download>
+                                    <i class="fas fa-download"></i> Descargar PDF
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div> <!-- Fin Sección Generador PDF -->
+
+        <!-- SECCIÓN 5: VALIDADOR XML -->
+        <div id="validador-xml" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header bg-secondary text-white">
+                            <h5 class="card-title mb-0"><i class="fas fa-check-double me-2"></i> Validador de Estructura CFDI (Anexo 20)</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Sube un archivo XML para verificar si cumple con los nodos y atributos requeridos por la normativa vigente.</p>
+                            
+                            <form id="xmlValForm" autocomplete="off">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Archivo XML a validar</label>
+                                    <input type="file" class="form-control" name="xml_file" autocomplete="off" accept=".xml" required data-lpignore="true">
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn btn-secondary btn-lg px-5" id="btnXmlValSubmit">
+                                        <i class="fas fa-search me-2"></i> Validar XML
+                                    </button>
+                                </div>
+                            </form>
+                            
+                            <div id="xml-val-result" class="mt-4" style="display:none;">
+                                <div class="alert text-center" id="xml-val-alert"></div>
+                                <ul class="list-group" id="xml-val-checks">
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 6: EXTRACTOR DE CONCEPTOS -->
+        <div id="extractor-conceptos" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="card-title mb-0"><i class="fas fa-file-csv me-2"></i> Extractor Masivo de Conceptos</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Sube uno o varios archivos XML. El sistema extraerá todos los conceptos (productos/servicios) y te generará un archivo CSV listo para Excel.</p>
+                            
+                            <form id="extractForm" autocomplete="off">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Archivos XML de Facturas (Puedes seleccionar varios)</label>
+                                    <input type="file" class="form-control form-control-lg" name="xml_files" autocomplete="off" accept=".xml" multiple required data-lpignore="true">
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn btn-success btn-lg px-5" id="btnExtractSubmit">
+                                        <i class="fas fa-download me-2"></i> Extraer a CSV
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 7: CALCULADORA DE IMPUESTOS -->
+        <div id="calculadora-impuestos" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-warning text-white">
+                            <h5 class="card-title mb-0"><i class="fas fa-calculator me-2"></i> Calculadora Masiva de Impuestos</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Sube múltiples archivos XML y el sistema sumará automáticamente todos los impuestos trasladados (IVA, IEPS) y retenidos (ISR, IVA Retenido).</p>
+                            
+                            <form id="taxForm" autocomplete="off">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Archivos XML de Facturas</label>
+                                    <input type="file" class="form-control form-control-lg" name="xml_files" autocomplete="off" accept=".xml" multiple required data-lpignore="true">
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn btn-warning btn-lg px-5 text-white" id="btnTaxSubmit">
+                                        <i class="fas fa-sync-alt me-2"></i> Calcular Totales
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <div id="tax-result" style="display:none;">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="card border-0 shadow-sm h-100">
+                                    <div class="card-header bg-primary text-white text-center fw-bold">Totales Generales</div>
+                                    <div class="card-body">
+                                        <h6 class="text-muted text-center mb-3">Facturas procesadas: <span id="tr-count" class="fw-bold text-dark">0</span></h6>
+                                        <div class="d-flex justify-content-between border-bottom pb-2 mb-2">
+                                            <span>Subtotal:</span><strong id="tr-subtotal">$0.00</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between border-bottom pb-2 mb-2 text-primary">
+                                            <span>Total Impuestos Trasladados:</span><strong id="tr-tot-traslados">$0.00</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between border-bottom pb-2 mb-2 text-danger">
+                                            <span>Total Impuestos Retenidos:</span><strong id="tr-tot-retenidos">$0.00</strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between mt-3">
+                                            <h5 class="mb-0">Gran Total:</h5><h5 class="mb-0 text-success" id="tr-total">$0.00</h5>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <div class="card border-0 shadow-sm h-100">
+                                    <div class="card-header bg-info text-white text-center fw-bold">Desglose de Impuestos</div>
+                                    <div class="card-body p-0">
+                                        <table class="table table-sm table-striped mb-0">
+                                            <thead>
+                                                <tr><th>Impuesto</th><th class="text-end">Trasladado</th><th class="text-end">Retenido</th></tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr><td>IVA</td><td class="text-end text-primary" id="tr-iva-tras">$0.00</td><td class="text-end text-danger" id="tr-iva-ret">$0.00</td></tr>
+                                                <tr><td>IEPS</td><td class="text-end text-primary" id="tr-ieps-tras">$0.00</td><td class="text-end text-danger" id="tr-ieps-ret">$0.00</td></tr>
+                                                <tr><td>ISR</td><td class="text-end text-primary" id="tr-isr-tras">$0.00</td><td class="text-end text-danger" id="tr-isr-ret">$0.00</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        </div> <!-- Fin SECCIÓN 7 -->
+
+        <!-- SECCIÓN 8: FIRMA DE PDF -->
+        <div id="firma-pdf" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header text-white" style="background: linear-gradient(135deg, #8b5cf6 0%, #a855f7 100%);">
+                            <h5 class="card-title mb-0"><i class="fas fa-signature me-2"></i> Firma Electrónica de PDF</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Sube un documento PDF para firmarlo digitalmente utilizando tu EFIRMA activa. Esto añadirá un sello criptográfico visual al documento.</p>
+                            
+                            <form id="signPdfForm" autocomplete="off">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Documento PDF a Firmar</label>
+                                    <input type="file" class="form-control form-control-lg" name="pdf_file" autocomplete="off" accept=".pdf" required data-lpignore="true">
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn btn-lg px-5 text-white" style="background: #8b5cf6;" id="btnSignPdfSubmit">
+                                        <i class="fas fa-file-signature me-2"></i> Firmar Documento
+                                    </button>
+                                </div>
+                            </form>
+                            
+                            <div id="sign-pdf-result" class="mt-4 text-center" style="display:none;">
+                                <div class="alert alert-success">
+                                    <i class="fas fa-check-circle fa-2x mb-2"></i><br>
+                                    ¡Documento firmado exitosamente!
+                                </div>
+                                <a href="#" id="signed-pdf-download-link" class="btn btn-success btn-lg mt-2" target="_blank" download>
+                                    <i class="fas fa-download"></i> Descargar PDF Firmado
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div> <!-- Fin SECCIÓN 8 -->
+
+        <!-- SECCIÓN 9: LISTAS NEGRAS (EFOS/EDOS) -->
+        <div id="listas-negras" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="card-title mb-0"><i class="fas fa-user-slash me-2"></i> Consulta de Listas Negras (Artículo 69-B)</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Verifica si un RFC se encuentra en el listado definitivo de contribuyentes con operaciones presuntamente inexistentes (EFOS/EDOS).</p>
+                            
+                            <form id="efosForm" autocomplete="off">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">RFC a Consultar</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                        <input type="text" class="form-control form-control-lg text-uppercase" name="rfc_efos" id="rfc_efos" autocomplete="off" data-lpignore="true" placeholder="Ingrese RFC" required pattern="[A-Z&Ña-z]{3,4}[0-9]{6}[A-Z0-9a-z]{3}">
+                                    </div>
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn btn-dark btn-lg px-5" id="btnEfosSubmit">
+                                        <i class="fas fa-shield-alt me-2"></i> Verificar Riesgo
+                                    </button>
+                                </div>
+                            </form>
+                            
+                            <div id="efos-result" class="mt-4" style="display:none;">
+                                <div class="alert text-center" id="efos-alert" role="alert">
+                                    <h4 class="alert-heading mb-2" id="efos-status"></h4>
+                                    <p class="mb-0" id="efos-message"></p>
+                                </div>
+                                <div id="efos-details" style="display:none;">
+                                    <table class="table table-bordered mt-3">
+                                        <tbody>
+                                            <tr><th class="bg-light w-25">Razón Social</th><td id="efos-nombre" class="fw-bold"></td></tr>
+                                            <tr><th class="bg-light w-25">Situación</th><td id="efos-situacion" class="fw-bold text-danger"></td></tr>
+                                            <tr><th class="bg-light">Fecha de Publicación</th><td id="efos-fecha"></td></tr>
+                                            <tr><th class="bg-light">Oficio DOF</th><td id="efos-oficio"></td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div> <!-- Fin SECCIÓN 9 -->
+
+        <!-- SECCIÓN 10: CONSTANCIA DE SITUACIÓN FISCAL -->
+        <div id="constancia-fiscal" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header text-white" style="background: linear-gradient(135deg, #0d9488 0%, #14b8a6 100%);">
+                            <h5 class="card-title mb-0"><i class="fas fa-file-contract me-2"></i> Generar Constancia de Situación Fiscal</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Utiliza tu EFIRMA validada para obtener tu Constancia de Situación Fiscal actualizada directamente desde el portal del SAT en formato PDF.</p>
+                            
+                            <div class="text-center py-3">
+                                <i class="fas fa-id-badge fa-4x mb-3 text-muted" style="opacity: 0.5;"></i>
+                                <h5 class="mb-3">Autenticación Segura</h5>
+                                <p class="small text-muted px-4">Esta acción requiere una conexión segura utilizando tu Certificado (.CER) y Llave Privada (.KEY) guardados en la sesión actual.</p>
+                                
+                                <button type="button" class="btn btn-lg px-5 text-white mt-2" style="background: #0d9488;" id="btnConstanciaSubmit">
+                                    <i class="fas fa-download me-2"></i> Solicitar Constancia al SAT
+                                </button>
+                            </div>
+                            
+                            <div id="constancia-result" class="mt-4 text-center" style="display:none;">
+                                <div class="alert alert-success">
+                                    <i class="fas fa-check-circle fa-2x mb-2"></i><br>
+                                    ¡Constancia obtenida exitosamente!
+                                </div>
+                                <a href="#" id="constancia-download-link" class="btn btn-success btn-lg mt-2" target="_blank" download>
+                                    <i class="fas fa-file-pdf me-2"></i> Descargar PDF Oficial
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <!-- SECCIÓN 11: VALIDADOR DE RFC EN BLOQUE -->
+        <div id="validador-rfc" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0"><i class="fas fa-users-cog me-2"></i> Validador de RFC en Bloque</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Ingresa una lista de RFCs separados por coma o salto de línea. El sistema verificará su estructura y validez básica.</p>
+                            
+                            <form id="rfcBulkForm" autocomplete="off">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Lista de RFCs</label>
+                                    <textarea class="form-control" id="rfc_bulk_list" rows="5" autocomplete="off" data-lpignore="true" placeholder="Ejemplo:&#10;XAXX010101000&#10;XEXX010101000" required></textarea>
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn btn-primary btn-lg px-5" id="btnRfcBulkSubmit">
+                                        <i class="fas fa-check-double me-2"></i> Validar RFCs
+                                    </button>
+                                </div>
+                            </form>
+                            
+                            <div id="rfc-bulk-result" class="mt-4" style="display:none;">
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>RFC</th>
+                                                <th>Tipo</th>
+                                                <th>Estado</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="rfc-bulk-table-body">
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div> <!-- Fin SECCIÓN 11 -->
+
+        <!-- SECCIÓN 12: GENERADOR DE CARTA PORTE -->
+        <div id="carta-porte" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header text-white bg-warning">
+                            <h5 class="card-title mb-0"><i class="fas fa-truck-moving me-2"></i> Simulador Carta Porte 3.0</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle me-2"></i> Esta es una herramienta de simulación para validar estructuras de Carta Porte.
+                            </div>
+                            <form id="cartaPorteForm" autocomplete="off">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Tipo de Transporte</label>
+                                        <select class="form-select" id="cp_tipo" autocomplete="off" data-lpignore="true">
+                                            <option value="Autotransporte">Autotransporte (01)</option>
+                                            <option value="Maritimo">Marítimo (02)</option>
+                                            <option value="Aereo">Aéreo (03)</option>
+                                            <option value="Ferroviario">Ferroviario (04)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Distancia Recorrida (KM)</label>
+                                        <input type="number" class="form-control" value="150" autocomplete="off" data-lpignore="true" required>
+                                    </div>
+                                </div>
+                                <div class="text-center mt-3">
+                                    <button type="submit" class="btn btn-warning btn-lg px-5 text-white" id="btnCartaPorte">
+                                        <i class="fas fa-cogs me-2"></i> Generar Borrador XML
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div> <!-- Fin SECCIÓN 12 -->
+        
+        <!-- SECCIÓN 13: VALIDADOR DE CSD -->
+        <div id="validador-csd" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0"><i class="fas fa-certificate me-2"></i> Validador de Certificados (CSD / FIEL)</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Sube un archivo de certificado (.CER) para conocer su vigencia, RFC asociado y tipo (Sello o Firma).</p>
+                            <form id="csdForm" autocomplete="off">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Archivo .CER</label>
+                                    <input type="file" class="form-control form-control-lg" name="cer_file" id="csd_cer_file" autocomplete="off" accept=".cer" required data-lpignore="true">
+                                </div>
+                                <div class="text-center mt-3">
+                                    <button type="submit" class="btn btn-primary btn-lg px-5" id="btnCsdSubmit">
+                                        <i class="fas fa-search me-2"></i> Analizar Certificado
+                                    </button>
+                                </div>
+                            </form>
+                            <div id="csd-result" class="mt-4" style="display:none;">
+                                <div class="alert text-center" id="csd-alert"></div>
+                                <ul class="list-group list-group-flush" id="csd-details">
+                                    <li class="list-group-item"><strong>RFC:</strong> <span id="csd-rfc"></span></li>
+                                    <li class="list-group-item"><strong>Razón Social:</strong> <span id="csd-nombre"></span></li>
+                                    <li class="list-group-item"><strong>Válido Desde:</strong> <span id="csd-desde"></span></li>
+                                    <li class="list-group-item"><strong>Válido Hasta:</strong> <span id="csd-hasta"></span></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 14: VISOR DE NÓMINA -->
+        <div id="visor-nomina" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="card-title mb-0"><i class="fas fa-users me-2"></i> Visor Analítico de Nómina</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Sube los recibos de nómina (XML) de tus empleados para obtener un resumen total de percepciones, deducciones y neto pagado.</p>
+                            <form id="nominaForm" autocomplete="off">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Recibos de Nómina (XML)</label>
+                                    <input type="file" class="form-control form-control-lg" name="xml_files" autocomplete="off" accept=".xml" multiple required data-lpignore="true">
+                                </div>
+                                <div class="text-center mt-3">
+                                    <button type="submit" class="btn btn-info btn-lg px-5 text-white" id="btnNominaSubmit">
+                                        <i class="fas fa-calculator me-2"></i> Analizar Nómina
+                                    </button>
+                                </div>
+                            </form>
+                            <div id="nomina-result" class="mt-4" style="display:none;">
+                                <div class="row text-center">
+                                    <div class="col-md-4 mb-2">
+                                        <div class="p-3 bg-light rounded">
+                                            <h6 class="text-muted">Percepciones</h6>
+                                            <h4 class="text-success fw-bold" id="nom-percepciones">$0.00</h4>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-2">
+                                        <div class="p-3 bg-light rounded">
+                                            <h6 class="text-muted">Deducciones</h6>
+                                            <h4 class="text-danger fw-bold" id="nom-deducciones">$0.00</h4>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-2">
+                                        <div class="p-3 bg-light rounded">
+                                            <h6 class="text-muted">Neto Pagado</h6>
+                                            <h4 class="text-primary fw-bold" id="nom-neto">$0.00</h4>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 15: CONCILIACIÓN DE FACTURAS -->
+        <div id="conciliacion-facturas" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="card-title mb-0"><i class="fas fa-balance-scale me-2"></i> Conciliación de Ingresos vs Egresos</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Carga un lote mixto de facturas (Emitidas y Recibidas). El sistema separará automáticamente los ingresos de los egresos y calculará el balance.</p>
+                            <form id="conciliacionForm" autocomplete="off">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Lote de Facturas Mixtas (XML)</label>
+                                    <input type="file" class="form-control form-control-lg" name="xml_files" autocomplete="off" accept=".xml" multiple required data-lpignore="true">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Tu RFC (Para identificar Ingresos/Egresos)</label>
+                                    <input type="text" class="form-control text-uppercase" id="conciliacion_rfc" autocomplete="off" data-lpignore="true" placeholder="Ingrese su RFC" required pattern="[A-Z&Ña-z]{3,4}[0-9]{6}[A-Z0-9a-z]{3}">
+                                </div>
+                                <div class="text-center mt-4">
+                                    <button type="submit" class="btn btn-dark btn-lg px-5" id="btnConciliacionSubmit">
+                                        <i class="fas fa-sync-alt me-2"></i> Generar Conciliación
+                                    </button>
+                                </div>
+                            </form>
+                            <div id="conciliacion-result" class="mt-4" style="display:none;">
+                                <div class="progress mb-3" style="height: 25px;">
+                                    <div class="progress-bar bg-success" id="bar-ingresos" role="progressbar" style="width: 50%;">Ingresos</div>
+                                    <div class="progress-bar bg-danger" id="bar-egresos" role="progressbar" style="width: 50%;">Egresos</div>
+                                </div>
+                                <ul class="list-group">
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        Total Ingresos (Emitidas)
+                                        <span class="badge bg-success rounded-pill fs-6" id="conc-ingresos">$0.00</span>
+                                    </li>
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        Total Egresos (Recibidas)
+                                        <span class="badge bg-danger rounded-pill fs-6" id="conc-egresos">$0.00</span>
+                                    </li>
+                                    <li class="list-group-item d-flex justify-content-between align-items-center bg-light fw-bold">
+                                        Balance (Utilidad Bruta)
+                                        <span class="badge bg-primary rounded-pill fs-6" id="conc-balance">$0.00</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- SECCIÓN 16: GENERADOR DIOT -->
+        <div id="generador-diot" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="card-title mb-0"><i class="fas fa-file-invoice me-2"></i> Generador de DIOT (Layout TXT)</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Sube tus XML de facturas recibidas (gastos/compras) y el sistema extraerá automáticamente el IVA pagado a cada proveedor para generar el archivo de texto (.txt) listo para cargarlo en el programa DIOT del SAT.</p>
+                            <form id="diotForm" autocomplete="off">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Facturas Recibidas (XML)</label>
+                                    <input type="file" class="form-control form-control-lg" name="xml_files" autocomplete="off" accept=".xml" multiple required data-lpignore="true">
+                                </div>
+                                <div class="text-center mt-3">
+                                    <button type="submit" class="btn btn-success btn-lg px-5" id="btnDiotSubmit">
+                                        <i class="fas fa-download me-2"></i> Generar Archivo DIOT
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 17: ANALIZADOR DE REP -->
+        <div id="analizador-rep" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0"><i class="fas fa-money-check-alt me-2"></i> Analizador de Complemento de Pagos (REP)</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Sube un Recibo Electrónico de Pago (XML) para desglosar fácilmente qué facturas (UUIDs) se están pagando, los montos aplicados y el saldo insoluto restante.</p>
+                            <form id="repForm" autocomplete="off">
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Recibo de Pago (XML)</label>
+                                    <input type="file" class="form-control form-control-lg" name="xml_file" autocomplete="off" accept=".xml" required data-lpignore="true">
+                                </div>
+                                <div class="text-center mt-3">
+                                    <button type="submit" class="btn btn-primary btn-lg px-5" id="btnRepSubmit">
+                                        <i class="fas fa-search-dollar me-2"></i> Analizar Pago
+                                    </button>
+                                </div>
+                            </form>
+                            <div id="rep-result" class="mt-4" style="display:none;">
+                                <div class="alert alert-info text-center">
+                                    <strong>Versión del Complemento:</strong> <span id="rep-version"></span>
+                                </div>
+                                <h6 class="fw-bold mt-3 border-bottom pb-2">Documentos Pagados (Facturas Relacionadas)</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>UUID Relacionado</th>
+                                                <th>Parcialidad</th>
+                                                <th class="text-end">Saldo Anterior</th>
+                                                <th class="text-end">Monto Pagado</th>
+                                                <th class="text-end">Saldo Insoluto</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="rep-doctos-body">
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECCIÓN 18: BUSCADOR DE CLAVES SAT -->
+        <div id="buscador-claves" class="tool-section">
+            <div class="row justify-content-center">
+                <div class="col-md-8">
+                    <div class="card mb-4">
+                        <div class="card-header bg-warning text-white">
+                            <h5 class="card-title mb-0"><i class="fas fa-search me-2"></i> Buscador de Claves de Productos y Servicios SAT</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Escribe una palabra clave o número para buscar rápidamente la clave oficial que debes poner en tus facturas (Catálogo c_ClaveProdServ).</p>
+                            <form id="catalogForm" autocomplete="off">
+                                <div class="input-group mb-4">
+                                    <input type="text" class="form-control form-control-lg" id="catalog_query" autocomplete="off" data-lpignore="true" placeholder="Ej: Computadoras, Honorarios, 84111506..." required>
+                                    <button type="submit" class="btn btn-warning text-white px-4" id="btnCatalogSubmit">
+                                        <i class="fas fa-search"></i> Buscar
+                                    </button>
+                                </div>
+                            </form>
+                            <div id="catalog-result" style="display:none;">
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th width="150">Clave SAT</th>
+                                                <th>Descripción Oficial</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="catalog-body">
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+                </div> <!-- Fin tools-container -->
+            </div> <!-- Fin container-fluid -->
+        </main> <!-- Fin main-content -->
+    </div> <!-- Fin app-container -->
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.5/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.5/js/dataTables.bootstrap5.min.js"></script>
+    <!-- DataTables Buttons JS -->
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.bootstrap5.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.1.53/vfs_fonts.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+    <script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.print.min.js"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
